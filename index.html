@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Withdrawals - NEXA</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f7ff; color: #333; }
+        h1 { text-align: center; margin-top: 2rem; }
+        table { width: 95%; margin: 2rem auto; border-collapse: collapse; background: #fff; box-shadow: 0 2px 8px #0001; }
+        th, td { padding: 0.7rem 1rem; border: 1px solid #eee; }
+        th { background: #7e9af9; color: #fff; }
+        tr:nth-child(even) { background: #f0f4ff; }
+        .status-pending { color: #ff9a8b; font-weight: bold; }
+        .status-success { color: #6ce5c1; font-weight: bold; }
+        .status-failed { color: #d84343; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>All Withdrawal Requests</h1>
+    <table>
+        <thead>
+            <tr>
+                <th>Amount</th>
+                <th>Account</th>
+                <th>Bank</th>
+                <th>Status</th>
+                <th>Time</th>
+            </tr>
+        </thead>
+        <tbody id="withdrawalsTable">
+            <tr><td colspan="5" style="text-align:center;">Loading...</td></tr>
+        </tbody>
+    </table>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+
+        // Your Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyBvuov5ovvsYIyFm5OFZb5y4QNSIno1eSY",
+            authDomain: "naija-transact.firebaseapp.com",
+            projectId: "naija-transact",
+            storageBucket: "naija-transact.firebasestorage.app",
+            messagingSenderId: "61963491863",
+            appId: "1:61963491863:web:b2c3bc5327973323985a52",
+            measurementId: "G-GTCPZ5WPNJ"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const withdrawalsTable = document.getElementById('withdrawalsTable');
+        async function loadWithdrawals() {
+            const q = query(collection(db, "withdrawals"), orderBy("timestamp", "desc"));
+            const querySnapshot = await getDocs(q);
+            let html = "";
+            if (querySnapshot.empty) {
+                html = `<tr><td colspan="5" style="text-align:center;">No withdrawal requests found.</td></tr>`;
+            } else {
+                querySnapshot.forEach(doc => {
+                    const data = doc.data();
+                    let statusClass = "status-pending";
+                    if (data.status === "success") statusClass = "status-success";
+                    if (data.status === "failed") statusClass = "status-failed";
+                    html += `<tr>
+                        <td>₦${Number(data.amount).toLocaleString()}</td>
+                        <td>${data.account}</td>
+                        <td>${data.bank}</td>
+                        <td class="${statusClass}">${data.status || "pending"}</td>
+                        <td>${new Date(data.timestamp).toLocaleString()}</td>
+                    </tr>`;
+                });
+            }
+            withdrawalsTable.innerHTML = html;
+        }
+        loadWithdrawals();
+    </script>
+</body>
+</html>
